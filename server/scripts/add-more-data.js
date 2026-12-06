@@ -14,10 +14,10 @@ const addMoreData = async () => {
 
     console.log('✅ Connected to MongoDB');
 
-    // Get admin user for posting jobs
-    const adminUser = await User.findOne({ role: 'admin' });
-    if (!adminUser) {
-      console.log('❌ Admin user not found. Please run seed script first.');
+    // Get a user to associate as the job poster
+    const posterUser = await User.findOne({ role: 'user' });
+    if (!posterUser) {
+      console.log('❌ No users found. Please run seed script first.');
       process.exit(1);
     }
 
@@ -258,7 +258,7 @@ const addMoreData = async () => {
     for (const jobData of newJobs) {
       const job = new Job({
         ...jobData,
-        postedBy: adminUser._id
+        postedBy: posterUser._id
       });
       await job.save();
       createdJobs.push(job);

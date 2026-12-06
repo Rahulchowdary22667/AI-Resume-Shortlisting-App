@@ -28,10 +28,10 @@ const createUnlimitedData = async () => {
     console.log('\n🚀 UNLIMITED Data Creator for SkillMatchAI');
     console.log('==========================================\n');
 
-    // Get admin user
-    const adminUser = await User.findOne({ role: 'admin' });
-    if (!adminUser) {
-      console.log('❌ Admin user not found. Please run seed script first.');
+    // Get a user to associate as the job poster
+    const posterUser = await User.findOne({ role: 'user' });
+    if (!posterUser) {
+      console.log('❌ No users found. Please run seed script first.');
       process.exit(1);
     }
 
@@ -54,11 +54,11 @@ const createUnlimitedData = async () => {
     }
 
     if (choice === '1' || choice === '3') {
-      await createUnlimitedUsers(adminUser);
+      await createUnlimitedUsers();
     }
 
     if (choice === '2' || choice === '3') {
-      await createUnlimitedJobs(adminUser);
+      await createUnlimitedJobs(posterUser);
     }
 
     // Create matches for new data
@@ -76,7 +76,7 @@ const createUnlimitedData = async () => {
   }
 };
 
-async function createUnlimitedUsers(adminUser) {
+async function createUnlimitedUsers() {
   console.log('\n👥 Creating UNLIMITED Users');
   console.log('============================\n');
 
@@ -185,7 +185,7 @@ async function createUnlimitedUsers(adminUser) {
   console.log(`🎉 Successfully created ${created} users!`);
 }
 
-async function createUnlimitedJobs(adminUser) {
+async function createUnlimitedJobs(posterUser) {
   console.log('\n💼 Creating UNLIMITED Jobs');
   console.log('===========================\n');
 
@@ -328,7 +328,7 @@ async function createUnlimitedJobs(adminUser) {
           industry: industries[Math.floor(Math.random() * industries.length)],
           description: 'Leading company in the industry with innovative solutions'
         },
-        postedBy: adminUser._id
+        postedBy: posterUser._id
       };
 
       batchJobs.push(job);

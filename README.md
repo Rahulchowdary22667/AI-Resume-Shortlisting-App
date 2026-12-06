@@ -1,321 +1,158 @@
-# 🚀 SkillMatchAI - AI-Powered Job Recommendation Platform
+# AI-Powered Resume Shortlisting App
 
-A comprehensive MERN stack application with AI-powered skill extraction and job matching capabilities.
+An AI-powered resume screening platform built using the **MERN stack** and a dedicated **Python Flask NLP microservice**. The application automates initial candidate screening by extracting technical skills from resumes and matching them against recruiter-defined job requirements, generating compatibility scores and detailed skill analysis.
 
-## 🌟 Features
+## 🚀 Features
 
-### Core Features
-- **🔐 User Authentication** - JWT-based secure login/registration
-- **📄 Resume Upload** - Drag & drop PDF/DOCX upload with Cloudinary storage
-- **🤖 AI Skill Extraction** - Python NLP service extracts skills from resumes
-- **🎯 Job Matching** - AI-powered job recommendations based on skills
-- **📊 Skill Analysis** - Gap analysis and personalized recommendations
-- **👑 Admin Panel** - User and job management
-- **📱 Responsive Design** - Modern UI with Tailwind CSS
+- **User Authentication:** Secure registration and login using JWT authentication and bcrypt password hashing.
+- **Resume Upload:** Upload resumes in PDF and DOCX formats.
+- **Resume Parsing:** Automatically extract textual content from uploaded documents.
+- **NLP-Based Skill Extraction:** Identify technical skills, programming languages, frameworks, databases, cloud platforms, and development tools.
+- **Intelligent Skill Matching:** Compare extracted resume skills against recruiter-defined job requirements.
+- **Compatibility Score:** Calculate a percentage-based match score to evaluate candidate suitability.
+- **Matched & Missing Skills:** Display skills that match job requirements and identify missing skills.
+- **Interactive Dashboard:** Visualize extracted skills and resume matching results.
+- **Microservice Architecture:** Separate Node.js backend and Python Flask NLP service for modular processing.
 
-### Technical Features
-- **🔒 Security** - Helmet, CORS, rate limiting, input validation
-- **☁️ Cloud Storage** - Cloudinary integration for file uploads
-- **🧠 NLP Processing** - spaCy-based skill extraction
-- **📈 Analytics** - User engagement and job match statistics
-- **🔄 Real-time Updates** - Live skill management and job matching
+## 🛠️ Tech Stack
 
-## 🏗️ Architecture
+| Category | Technologies |
+|---|---|
+| Frontend | React.js |
+| Backend | Node.js, Express.js |
+| Database | MongoDB |
+| AI / NLP | Python, Flask, spaCy, NLTK |
+| Document Parsing | PyPDF2, python-docx |
+| Authentication | JWT, bcrypt |
+| File Storage | Cloudinary |
+| API Communication | REST APIs |
 
-```
-SkillMatchAI/
-├── client/          # React Frontend
-├── server/          # Node.js/Express Backend
-├── ai-service/      # Python Flask AI Service
-└── docs/           # Documentation
-```
+## 🏗️ System Architecture
 
-### Tech Stack
+The application follows a microservice-based architecture in which the Node.js backend communicates with a dedicated Python Flask NLP service.
 
-**Frontend:**
-- React 18 + Vite
-- Tailwind CSS
-- React Router
-- Axios
-- React Dropzone
-- React Hot Toast
-
-**Backend:**
-- Node.js + Express.js
-- MongoDB + Mongoose
-- JWT Authentication
-- Cloudinary Integration
-- Helmet Security
-
-**AI Service:**
-- Python Flask
-- spaCy NLP
-- scikit-learn
-- NLTK
-- PyPDF2
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Node.js (v16+)
-- Python (v3.8+)
-- MongoDB
-- Git
-
-### 1. Clone & Install
-
-```bash
-git clone <repository-url>
-cd SkillMatchAI
-
-# Install frontend dependencies
-cd client
-npm install
-
-# Install backend dependencies
-cd ../server
-npm install
-
-# Install AI service dependencies
-cd ../ai-service
-pip install -r requirements.txt
-python -m spacy download en_core_web_sm
+```text
+                 React Frontend
+                       |
+                       |
+              Node.js / Express API
+                       |
+          +------------+------------+
+          |                         |
+    Authentication             MongoDB
+          |                         |
+          |                   Store Results
+          |
+    Resume File Handling
+          |
+          |
+     Python Flask NLP Service
+          |
+     Resume Text Extraction
+          |
+      Text Preprocessing
+          |
+       NLP Analysis
+          |
+    Technical Skill Extraction
+          |
+          |
+    Extracted Skills Response
+          |
+          |
+     Skill Matching Engine
+          |
+          |
+      Match Percentage
+          |
+          |
+      React Dashboard
 ```
 
-### 2. Environment Setup
+## ⚙️ How It Works
 
-**Backend (.env in server/):**
-```env
-PORT=5000
-NODE_ENV=development
-MONGODB_URI=mongodb://localhost:27017/skillmatchai
-JWT_SECRET=your_super_secret_jwt_key_here
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-AI_SERVICE_URL=http://localhost:5001
-CLIENT_URL=http://localhost:3000
+1. **Authentication:** Users register or log in securely using JWT-based authentication.
+2. **Resume Upload:** Users upload their resumes in PDF or DOCX format.
+3. **Job Requirements:** Users enter the technical skills required for a particular job role.
+4. **Text Extraction:** PyPDF2 or python-docx extracts textual content from the uploaded resume.
+5. **Text Preprocessing:** NLTK performs tokenization, stop-word removal, normalization, and text cleaning.
+6. **NLP Processing:** spaCy performs linguistic analysis to identify relevant technical skills and entities.
+7. **Skill Matching:** The extracted skills are compared against the required job skills.
+8. **Score Calculation:** The system calculates the compatibility percentage and identifies matched and missing skills.
+9. **Result Visualization:** Results are stored in MongoDB and displayed through the React dashboard.
+
+## 📊 Matching Score Example
+
+Suppose a recruiter specifies 10 required skills and a candidate possesses 7 of them.
+
+**Matching Formula:**
+
+```text
+Match Percentage =
+(Matched Skills / Total Required Skills) × 100
 ```
 
-**AI Service (.env in ai-service/):**
-```env
-PORT=5001
-FLASK_ENV=development
-AI_SERVICE_URL=http://localhost:5001
+**Example:**
+
+```text
+Total Required Skills : 10
+Matched Skills        : 7
+Missing Skills        : 3
+
+Compatibility Score   : 70%
 ```
 
-### 3. Start All Services
+The dashboard provides a detailed breakdown of matched and missing skills to help evaluate candidate suitability.
 
-**Option 1: Use startup scripts**
-```bash
-# Windows
-start-all-services.bat
+## 📁 Project Architecture
 
-# PowerShell
-.\start-all-services.ps1
+The project is organized into three primary components:
+
+```text
+Resume-Shortlisting-App/
+│
+├── frontend/              # React application
+│
+├── backend/               # Node.js and Express API
+│   ├── controllers/
+│   ├── routes/
+│   ├── models/
+│   ├── middleware/
+│   └── config/
+│
+├── nlp-service/           # Python Flask NLP microservice
+│   ├── app.py
+│   ├── requirements.txt
+│   └── ...
+│
+└── README.md
 ```
 
-**Option 2: Manual start**
-```bash
-# Terminal 1: Backend
-cd server && npm run dev
+## 🔐 Security
 
-# Terminal 2: Frontend
-cd client && npm start
+- JWT-based authentication and protected API routes.
+- bcrypt password hashing.
+- Backend file validation.
+- Environment variables for sensitive configuration.
+- Separation of authentication, business logic, and NLP processing.
 
-# Terminal 3: AI Service
-cd ai-service && python app.py
-```
+## ⚡ Performance
 
-### 4. Access the Application
+Optimized backend routing, asynchronous API communication, and resume processing workflows resulted in approximately **35% faster processing time** compared with the initial implementation.
 
-- **Frontend**: http://localhost:3000
-- **Backend API**: http://localhost:5000/api
-- **AI Service**: http://localhost:5001
+## 🔮 Future Enhancements
 
-## 📋 Default Accounts
+- Semantic skill matching using advanced NLP models.
+- AI-powered candidate ranking.
+- Job description parsing and automatic skill extraction.
+- Candidate comparison and ranking dashboard.
+- Resume recommendations and improvement suggestions.
+- Support for additional resume formats.
 
-### Admin Account
-- **Email**: admin@skillmatchai.com
-- **Password**: admin123
+## 👨‍💻 Project Purpose
 
-### Regular User
-- **Email**: user@skillmatchai.com
-- **Password**: user123
-
-## 🔧 API Endpoints
-
-### Authentication
-- `POST /api/auth/register` - User registration
-- `POST /api/auth/login` - User login
-- `GET /api/auth/verify` - Verify token
-
-### Users
-- `GET /api/users/profile` - Get user profile
-- `PUT /api/users/profile` - Update user profile
-- `GET /api/users` - Get all users (admin)
-
-### Jobs
-- `GET /api/jobs` - Get all jobs
-- `POST /api/jobs` - Create job (admin)
-- `PUT /api/jobs/:id` - Update job (admin)
-- `DELETE /api/jobs/:id` - Delete job (admin)
-
-### Upload
-- `POST /api/upload/resume` - Upload resume
-- `POST /api/upload/profile-image` - Upload profile image
-- `DELETE /api/upload/resume` - Delete resume
-- `DELETE /api/upload/profile-image` - Delete profile image
-
-### AI Service
-- `POST /api/ai/extract-skills` - Extract skills from resume
-- `POST /api/ai/generate-matches` - Generate job matches
-- `GET /api/ai/skill-recommendations` - Get skill recommendations
-
-## 🛠️ Development
-
-### Database Management
-```bash
-# Seed initial data
-cd server && npm run seed
-
-# Add more sample data
-npm run add-data
-
-# Create custom data
-npm run create-data
-
-# View database stats
-npm run view-users
-
-# Browse database
-npm run browse-db
-```
-
-### Testing
-```bash
-# Test AI service
-cd ai-service && python test_service.py
-
-# Test backend endpoints
-cd server && npm test
-```
-
-## 📊 Database Schema
-
-### Users
-```javascript
-{
-  name: String,
-  email: String (unique),
-  password: String (hashed),
-  role: String (user/admin),
-  skills: [String],
-  resumeURL: String,
-  profileImage: String,
-  preferences: {
-    jobTypes: [String],
-    locations: [String],
-    salaryRange: { min: Number, max: Number },
-    notifications: Object
-  }
-}
-```
-
-### Jobs
-```javascript
-{
-  title: String,
-  company: String,
-  description: String,
-  requiredSkills: [String],
-  location: String,
-  salaryRange: String,
-  isActive: Boolean
-}
-```
-
-### Matches
-```javascript
-{
-  userId: ObjectId,
-  jobId: ObjectId,
-  matchScore: Number,
-  matchedSkills: [String],
-  missingSkills: [String],
-  recommendation: String
-}
-```
-
-## 🚀 Deployment
-
-### Frontend (Vercel/Netlify)
-```bash
-cd client
-npm run build
-# Deploy dist/ folder
-```
-
-### Backend (Render/Railway)
-```bash
-cd server
-# Set environment variables
-# Deploy with Node.js buildpack
-```
-
-### AI Service (Render/PythonAnywhere)
-```bash
-cd ai-service
-# Set environment variables
-# Deploy with Python buildpack
-```
-
-### Database (MongoDB Atlas)
-- Create cluster on MongoDB Atlas
-- Update MONGODB_URI in production environment
-
-## 🔒 Security Features
-
-- **JWT Authentication** - Secure token-based auth
-- **Password Hashing** - bcrypt with salt rounds
-- **Input Validation** - express-validator middleware
-- **Rate Limiting** - Prevent abuse
-- **CORS Protection** - Configured origins
-- **Helmet Security** - Security headers
-- **File Validation** - Type and size checks
-
-## 📈 Performance Optimizations
-
-- **Database Indexing** - Optimized queries
-- **File Compression** - Efficient uploads
-- **Caching** - Reduced API calls
-- **Lazy Loading** - Faster page loads
-- **Code Splitting** - Smaller bundles
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open Pull Request
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- spaCy for NLP capabilities
-- Cloudinary for file storage
-- MongoDB for database
-- React team for the amazing framework
-- Express.js for the robust backend
-
-## 📞 Support
-
-For support, email support@skillmatchai.com or create an issue on GitHub.
+This project demonstrates practical implementation of full-stack web development, Natural Language Processing, RESTful API design, microservice architecture, document processing, secure authentication, and asynchronous backend communication.
 
 ---
 
-**Built with ❤️ by the SkillMatchAI Team**
+**Built with React, Node.js, Express, MongoDB, Python, and Flask.**

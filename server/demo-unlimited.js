@@ -14,10 +14,10 @@ async function demoUnlimited() {
     console.log('🚀 UNLIMITED Data Demo - SkillMatchAI');
     console.log('=====================================\n');
 
-    // Get admin user
-    const adminUser = await User.findOne({ role: 'admin' });
-    if (!adminUser) {
-      console.log('❌ Admin user not found. Please run seed script first.');
+    // Get a user to associate as the job poster
+    const posterUser = await User.findOne({ role: 'user' });
+    if (!posterUser) {
+      console.log('❌ No users found. Please run seed script first.');
       process.exit(1);
     }
 
@@ -74,7 +74,7 @@ async function demoUnlimited() {
           industry: 'Technology',
           description: 'Tech company'
         },
-        postedBy: adminUser._id
+        postedBy: posterUser._id
       };
       jobBatch.push(job);
     }

@@ -28,10 +28,10 @@ const createCustomData = async () => {
     console.log('\n🎯 Custom Data Creator for SkillMatchAI');
     console.log('=====================================\n');
 
-    // Get admin user
-    const adminUser = await User.findOne({ role: 'admin' });
-    if (!adminUser) {
-      console.log('❌ Admin user not found. Please run seed script first.');
+    // Get a user to associate as the job poster
+    const posterUser = await User.findOne({ role: 'user' });
+    if (!posterUser) {
+      console.log('❌ No users found. Please run seed script first.');
       process.exit(1);
     }
 
@@ -45,11 +45,11 @@ const createCustomData = async () => {
     }
 
     if (choice === '1' || choice === '3') {
-      await createUsers(adminUser);
+      await createUsers();
     }
 
     if (choice === '2' || choice === '3') {
-      await createJobs(adminUser);
+      await createJobs(posterUser);
     }
 
     // Create matches for new data
@@ -67,7 +67,7 @@ const createCustomData = async () => {
   }
 };
 
-async function createUsers(adminUser) {
+async function createUsers() {
   console.log('\n👥 Creating Users');
   console.log('================\n');
 
@@ -113,7 +113,7 @@ async function createUsers(adminUser) {
   }
 }
 
-async function createJobs(adminUser) {
+async function createJobs(posterUser) {
   console.log('\n💼 Creating Jobs');
   console.log('================\n');
 
@@ -194,7 +194,7 @@ async function createJobs(adminUser) {
         industry: ['Technology', 'Finance', 'Healthcare', 'E-commerce', 'Education'][Math.floor(Math.random() * 5)],
         description: 'Leading company in the industry'
       },
-      postedBy: adminUser._id
+      postedBy: posterUser._id
     });
 
     await job.save();

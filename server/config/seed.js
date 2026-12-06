@@ -29,18 +29,6 @@ const sampleUsers = [
       locations: ['New York', 'Boston'],
       salaryRange: { min: 90000, max: 130000 }
     }
-  },
-  {
-    name: 'Admin User',
-    email: 'admin@skillmatchai.com',
-    password: 'admin123',
-    role: 'admin',
-    skills: ['JavaScript', 'Python', 'React', 'Node.js', 'MongoDB', 'AWS'],
-    preferences: {
-      jobTypes: ['full-time'],
-      locations: ['Remote'],
-      salaryRange: { min: 100000, max: 150000 }
-    }
   }
 ];
 
@@ -227,7 +215,8 @@ const seedDatabase = async () => {
     for (const jobData of sampleJobs) {
       const job = new Job({
         ...jobData,
-        postedBy: users[2]._id // Admin user posts all jobs
+        // Use the first user as the poster for all jobs
+        postedBy: users[0]._id
       });
       await job.save();
       jobs.push(job);
@@ -236,7 +225,7 @@ const seedDatabase = async () => {
 
     // Create some sample matches
     const matches = [];
-    for (let i = 0; i < users.length - 1; i++) { // Exclude admin user
+    for (let i = 0; i < users.length; i++) {
       const user = users[i];
       for (const job of jobs) {
         const matchedSkills = job.requiredSkills.filter(skill =>

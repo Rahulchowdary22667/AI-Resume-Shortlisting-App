@@ -56,15 +56,6 @@ const Navbar = () => {
                   <Settings className="w-4 h-4" />
                   <span>Skill Analysis</span>
                 </Link>
-                {user.role === 'admin' && (
-                  <Link
-                    to="/admin"
-                    className="flex items-center space-x-1 text-gray-700 hover:text-primary-600 px-3 py-2 rounded-md text-sm font-medium transition-colors"
-                  >
-                    <Settings className="w-4 h-4" />
-                    <span>Admin</span>
-                  </Link>
-                )}
                 <div className="flex items-center space-x-2">
                   <div className="flex items-center space-x-2 text-sm text-gray-700">
                     <User className="w-4 h-4" />

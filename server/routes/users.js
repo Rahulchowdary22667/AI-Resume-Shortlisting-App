@@ -5,40 +5,6 @@ const { validateUserUpdate } = require('../middleware/validation');
 
 const router = express.Router();
 
-// @desc    Get all users (Admin only)
-// @route   GET /api/users
-// @access  Private/Admin
-router.get('/', protect, authorize('admin'), async (req, res) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
-    const skip = (page - 1) * limit;
-
-    const users = await User.find({ isActive: true })
-      .select('-password')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    const total = await User.countDocuments({ isActive: true });
-
-    res.json({
-      status: 'success',
-      count: users.length,
-      total,
-      page,
-      pages: Math.ceil(total / limit),
-      data: users
-    });
-  } catch (error) {
-    console.error('Get users error:', error);
-    res.status(500).json({
-      status: 'error',
-      message: 'Server error getting users'
-    });
-  }
-});
-
 // @desc    Get current user profile
 // @route   GET /api/users/profile
 // @access  Private
@@ -127,8 +93,8 @@ router.get('/:id', protect, async (req, res) => {
       });
     }
 
-    // Users can only view their own profile unless they're admin
-    if (req.user.id !== req.params.id && req.user.role !== 'admin') {
+    // Users can only view their own profile
+    if (req.user.id !== req.params.id) {
       return res.status(403).json({
         status: 'error',
         message: 'Access denied'
@@ -162,8 +128,8 @@ router.put('/:id', protect, validateUserUpdate, async (req, res) => {
       });
     }
 
-    // Users can only update their own profile unless they're admin
-    if (req.user.id !== req.params.id && req.user.role !== 'admin') {
+    // Users can only update their own profile
+    if (req.user.id !== req.params.id) {
       return res.status(403).json({
         status: 'error',
         message: 'Access denied'
@@ -197,75 +163,6 @@ router.put('/:id', protect, validateUserUpdate, async (req, res) => {
     res.status(500).json({
       status: 'error',
       message: 'Server error updating user'
-    });
-  }
-});
-
-// @desc    Delete user (Admin only)
-// @route   DELETE /api/users/:id
-// @access  Private/Admin
-router.delete('/:id', protect, authorize('admin'), async (req, res) => {
-  try {
-    const user = await User.findById(req.params.id);
-
-    if (!user) {
-      return res.status(404).json({
-        status: 'error',
-        message: 'User not found'
-      });
-    }
-
-    // Soft delete - deactivate user
-    user.isActive = false;
-    await user.save();
-
-    res.json({
-      status: 'success',
-      message: 'User deactivated successfully'
-    });
-  } catch (error) {
-    console.error('Delete user error:', error);
-    res.status(500).json({
-      status: 'error',
-      message: 'Server error deleting user'
-    });
-  }
-});
-
-// @desc    Get user statistics
-// @route   GET /api/users/stats/overview
-// @access  Private/Admin
-router.get('/stats/overview', protect, authorize('admin'), async (req, res) => {
-  try {
-    const totalUsers = await User.countDocuments({ isActive: true });
-    const newUsersThisMonth = await User.countDocuments({
-      isActive: true,
-      createdAt: { $gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) }
-    });
-    const usersWithResumes = await User.countDocuments({
-      isActive: true,
-      resumeURL: { $exists: true, $ne: null }
-    });
-    const adminUsers = await User.countDocuments({
-      isActive: true,
-      role: 'admin'
-    });
-
-    res.json({
-      status: 'success',
-      data: {
-        totalUsers,
-        newUsersThisMonth,
-        usersWithResumes,
-        adminUsers,
-        usersWithoutResumes: totalUsers - usersWithResumes
-      }
-    });
-  } catch (error) {
-    console.error('Get user stats error:', error);
-    res.status(500).json({
-      status: 'error',
-      message: 'Server error getting user statistics'
     });
   }
 });

@@ -1,11 +1,89 @@
 const express = require('express');
 const axios = require('axios');
+const multer = require('multer');
 const { protect } = require('../middleware/auth');
 const User = require('../models/User');
 const Job = require('../models/Job');
 const Match = require('../models/Match');
+const { uploadResume } = require('../config/cloudinary');
 
 const router = express.Router();
+
+// Multer in-memory upload for resume files
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ];
+    if (allowedTypes.includes(file.mimetype)) cb(null, true);
+    else cb(new Error('Only PDF, DOC, and DOCX files are allowed'), false);
+  }
+});
+
+// @desc    Extract skills from uploaded resume file (no URL fetch)
+// @route   POST /api/ai/extract-skills-file
+// @access  Private
+router.post('/extract-skills-file', protect, upload.single('resume'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'No file uploaded'
+      });
+    }
+
+    const saveToProfile = req.body.saveToProfile !== undefined
+      ? String(req.body.saveToProfile).toLowerCase() === 'true'
+      : true;
+
+    // Call AI service with file bytes (base64)
+    const aiResponse = await axios.post(`${process.env.AI_SERVICE_URL}/extract-skills-file`, {
+      file_b64: req.file.buffer.toString('base64'),
+      filename: req.file.originalname,
+      content_type: req.file.mimetype
+    }, { timeout: 30000 });
+
+    const extractedSkills = aiResponse.data.skills || [];
+
+    // Optionally upload resume and save skills to profile
+    let resumeUrl = null;
+    if (saveToProfile) {
+      await User.findByIdAndUpdate(req.user.id, { skills: extractedSkills });
+
+      const uploadResult = await uploadResume(req.file.buffer, req.user.id);
+      if (uploadResult.success) {
+        resumeUrl = uploadResult.url;
+        await User.findByIdAndUpdate(req.user.id, { resumeURL: resumeUrl });
+      }
+    }
+
+    console.log('✅ AI Service Response Details:');
+    console.log(`   - Skills found: ${extractedSkills.length} (${extractedSkills.slice(0, 3)}...)`);
+    console.log(`   - Resume text length: ${aiResponse.data.resume_text ? aiResponse.data.resume_text.length : 0} chars`);
+
+    return res.json({
+      status: 'success',
+      message: 'Skills extracted successfully',
+      data: {
+        skills: extractedSkills,
+        count: extractedSkills.length,
+        resume_text: aiResponse.data.resume_text || '',  // Pass through raw text for keyword matching
+        method: aiResponse.data.method || 'ai-service',
+        resumeUrl
+      }
+    });
+  } catch (error) {
+    console.error('Extract skills file error:', error?.message || error);
+    return res.status(500).json({
+      status: 'error',
+      message: error.response?.data?.error || error.message || 'Server error extracting skills from file'
+    });
+  }
+});
 
 // @desc    Extract skills from resume
 // @route   POST /api/ai/extract-skills
@@ -27,7 +105,7 @@ router.post('/extract-skills', protect, async (req, res) => {
       console.log('📄 Resume URL:', resumeUrl);
       console.log('📝 Text provided:', text ? `${text.length} characters` : 'None');
       console.log('🔗 AI Service URL:', process.env.AI_SERVICE_URL);
-      
+
       const aiResponse = await axios.post(`${process.env.AI_SERVICE_URL}/extract-skills`, {
         resume_url: resumeUrl || null,
         text: text || null
@@ -51,6 +129,7 @@ router.post('/extract-skills', protect, async (req, res) => {
         data: {
           skills: extractedSkills,
           count: extractedSkills.length,
+          resume_text: aiResponse.data.resume_text || '',  // Pass through raw text for keyword matching
           method: aiResponse.data.method || 'ai-service'
         }
       });
@@ -58,7 +137,7 @@ router.post('/extract-skills', protect, async (req, res) => {
       console.error('❌ AI service error:', aiError.message);
       console.error('❌ AI service response:', aiError.response?.data);
       console.error('❌ AI service status:', aiError.response?.status);
-      
+
       // NO FALLBACK - Return error instead of mock skills
       res.status(500).json({
         status: 'error',
@@ -111,22 +190,22 @@ router.post('/quick-match', protect, async (req, res) => {
       });
 
       const matches = [];
-      
+
       // Generate matches for each job
       for (const job of jobs) {
-        const matchedSkills = job.requiredSkills.filter(skill => 
-          skills.some(userSkill => 
+        const matchedSkills = job.requiredSkills.filter(skill =>
+          skills.some(userSkill =>
             userSkill.toLowerCase().includes(skill.toLowerCase()) ||
             skill.toLowerCase().includes(userSkill.toLowerCase())
           )
         );
-        
-        const missingSkills = job.requiredSkills.filter(skill => 
+
+        const missingSkills = job.requiredSkills.filter(skill =>
           !matchedSkills.includes(skill)
         );
-        
+
         const matchScore = Math.round((matchedSkills.length / job.requiredSkills.length) * 100);
-        
+
         // Only include jobs with at least some match
         if (matchScore > 0) {
           matches.push({
@@ -148,7 +227,7 @@ router.post('/quick-match', protect, async (req, res) => {
 
       // Calculate statistics
       const totalMatches = matches.length;
-      const avgMatchScore = totalMatches > 0 
+      const avgMatchScore = totalMatches > 0
         ? Math.round(matches.reduce((sum, match) => sum + match.matchScore, 0) / totalMatches)
         : 0;
       const highMatches = matches.filter(match => match.matchScore >= 80).length;
@@ -167,24 +246,24 @@ router.post('/quick-match', protect, async (req, res) => {
 
     } catch (aiError) {
       console.error('AI service error:', aiError.message);
-      
+
       // Fallback: generate basic matches
       const matches = [];
-      
+
       for (const job of jobs) {
-        const matchedSkills = job.requiredSkills.filter(skill => 
-          skills.some(userSkill => 
+        const matchedSkills = job.requiredSkills.filter(skill =>
+          skills.some(userSkill =>
             userSkill.toLowerCase().includes(skill.toLowerCase()) ||
             skill.toLowerCase().includes(userSkill.toLowerCase())
           )
         );
-        
-        const missingSkills = job.requiredSkills.filter(skill => 
+
+        const missingSkills = job.requiredSkills.filter(skill =>
           !matchedSkills.includes(skill)
         );
-        
+
         const matchScore = Math.round((matchedSkills.length / job.requiredSkills.length) * 100);
-        
+
         if (matchScore > 0) {
           matches.push({
             id: job._id,
@@ -203,11 +282,11 @@ router.post('/quick-match', protect, async (req, res) => {
       matches.sort((a, b) => b.matchScore - a.matchScore);
 
       const totalMatches = matches.length;
-      const avgMatchScore = totalMatches > 0 
+      const avgMatchScore = totalMatches > 0
         ? Math.round(matches.reduce((sum, match) => sum + match.matchScore, 0) / totalMatches)
         : 0;
       const highMatches = matches.filter(match => match.matchScore >= 80).length;
-      
+
       res.json({
         status: 'success',
         message: 'Job matches generated successfully (demo mode)',
@@ -236,7 +315,7 @@ router.post('/quick-match', protect, async (req, res) => {
 router.post('/generate-matches', protect, async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
-    
+
     if (!user.skills || user.skills.length === 0) {
       return res.status(400).json({
         status: 'error',
@@ -296,10 +375,10 @@ router.post('/generate-matches', protect, async (req, res) => {
       });
     } catch (aiError) {
       console.error('AI service error:', aiError.message);
-      
+
       // Fallback: generate mock matches
       const mockMatches = await generateMockMatches(user.skills, jobs);
-      
+
       res.json({
         status: 'success',
         message: 'Job matches generated successfully (demo mode)',
@@ -324,7 +403,7 @@ router.post('/generate-matches', protect, async (req, res) => {
 router.get('/skill-recommendations', protect, async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
-    
+
     if (!user.skills || user.skills.length === 0) {
       return res.status(400).json({
         status: 'error',
@@ -344,10 +423,10 @@ router.get('/skill-recommendations', protect, async (req, res) => {
       });
     } catch (aiError) {
       console.error('AI service error:', aiError.message);
-      
+
       // Fallback: return mock recommendations
       const mockRecommendations = generateMockSkillRecommendations(user.skills);
-      
+
       res.json({
         status: 'success',
         data: mockRecommendations
@@ -365,23 +444,23 @@ router.get('/skill-recommendations', protect, async (req, res) => {
 // Helper function to generate mock matches
 async function generateMockMatches(userSkills, jobs) {
   const matches = [];
-  
+
   for (const job of jobs) {
-    const matchedSkills = job.requiredSkills.filter(skill => 
-      userSkills.some(userSkill => 
+    const matchedSkills = job.requiredSkills.filter(skill =>
+      userSkills.some(userSkill =>
         userSkill.toLowerCase().includes(skill.toLowerCase()) ||
         skill.toLowerCase().includes(userSkill.toLowerCase())
       )
     );
-    
-    const missingSkills = job.requiredSkills.filter(skill => 
+
+    const missingSkills = job.requiredSkills.filter(skill =>
       !matchedSkills.includes(skill)
     );
-    
+
     const matchScore = Math.round((matchedSkills.length / job.requiredSkills.length) * 100);
-    
+
     const recommendation = matchScore >= 80 ? 'high' : matchScore >= 60 ? 'medium' : 'low';
-    
+
     const match = await Match.findOneAndUpdate(
       { userId: userSkills.userId, jobId: job._id },
       {
@@ -399,10 +478,10 @@ async function generateMockMatches(userSkills, jobs) {
       },
       { upsert: true, new: true }
     );
-    
+
     matches.push(match);
   }
-  
+
   return matches;
 }
 
@@ -418,13 +497,13 @@ function generateMockSkillRecommendations(userSkills) {
     'Machine Learning', 'Data Science', 'AI',
     'DevOps', 'CI/CD', 'Testing', 'Agile'
   ];
-  
-  const missingSkills = allSkills.filter(skill => 
-    !userSkills.some(userSkill => 
+
+  const missingSkills = allSkills.filter(skill =>
+    !userSkills.some(userSkill =>
       userSkill.toLowerCase().includes(skill.toLowerCase())
     )
   );
-  
+
   const recommendations = missingSkills.slice(0, 5).map(skill => ({
     skill,
     demand: ['High', 'Medium', 'Low'][Math.floor(Math.random() * 3)],
@@ -435,12 +514,49 @@ function generateMockSkillRecommendations(userSkills) {
       { name: `${skill} Course on Udemy`, type: 'Course' }
     ]
   }));
-  
+
   return {
     currentSkills: userSkills,
     recommendations,
     skillGaps: missingSkills.slice(0, 10)
   };
 }
+
+// @desc    Evaluate resume against job requirements using AI
+// @route   POST /api/ai/evaluate-resume
+// @access  Private
+router.post('/evaluate-resume', protect, async (req, res) => {
+  try {
+    const { jobRequirements, resumeText } = req.body;
+    
+    // Check if texts are provided
+    if (!jobRequirements || !resumeText) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Both jobRequirements and resumeText are required'
+      });
+    }
+
+    console.log('🤖 Calling Python AI service for full resume evaluation...');
+    const aiResponse = await axios.post(`${process.env.AI_SERVICE_URL}/evaluate-resume`, {
+      resume_text: resumeText,
+      job_requirements: jobRequirements
+    }, { timeout: 45000 }); // 45 seconds timeout for LLM
+
+    res.json({
+      status: 'success',
+      data: {
+        evaluation: aiResponse.data.evaluation
+      }
+    });
+
+  } catch (error) {
+    console.error('Evaluate resume error:', error.response?.data || error.message);
+    res.status(500).json({
+      status: 'error',
+      message: error.response?.data?.error || 'Server error evaluating resume'
+    });
+  }
+});
 
 module.exports = router;

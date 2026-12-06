@@ -10,7 +10,6 @@ import DashboardPage from './pages/DashboardPage';
 import ResumeUploadPage from './pages/ResumeUploadPage';
 import SkillAnalysisPage from './pages/SkillAnalysisPage';
 import QuickMatchPage from './pages/QuickMatchPage';
-import AdminPage from './pages/AdminPage';
 import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
@@ -53,14 +52,6 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <QuickMatchPage />
-                  </ProtectedRoute>
-                } 
-              />
-              <Route 
-                path="/admin" 
-                element={
-                  <ProtectedRoute adminOnly>
-                    <AdminPage />
                   </ProtectedRoute>
                 } 
               />
